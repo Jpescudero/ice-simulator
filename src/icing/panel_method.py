@@ -44,6 +44,7 @@ class PotentialFlowResult:
     _ty: np.ndarray
     _nx: np.ndarray
     _ny: np.ndarray
+    cond_number: float = math.nan
 
     def get_velocity(self, x: float | np.ndarray, y: float | np.ndarray) -> tuple[np.ndarray | float, np.ndarray | float]:
         """Evalúa vectorizadamente el campo de velocidades ``(u, v)`` en puntos exteriores."""
@@ -198,13 +199,24 @@ def solve_potential_flow(
     A[M, M] = float(np.sum(vt_vor[0, :] + vt_vor[M - 1, :]))
     b[M] = -(v_inf_x * (foil.tx[0] + foil.tx[M - 1]) + v_inf_y * (foil.ty[0] + foil.ty[M - 1]))
 
+    if not (np.all(np.isfinite(A)) and np.all(np.isfinite(b))):
+        raise RuntimeError("La matriz o el término independiente de Laplace contienen valores NaN/inf.")
+
+    cond_number = float(np.linalg.cond(A))
+    if not math.isfinite(cond_number):
+        raise RuntimeError("El número de condición de la matriz de Laplace no es finito (geometría degenerada).")
+
     sol = np.linalg.solve(A, b)
+    if not np.all(np.isfinite(sol)):
+        raise RuntimeError("La solución del sistema de Laplace contiene valores NaN/inf.")
     q = sol[:M]
     gamma = float(sol[M])
 
     ue = vt_src @ q + np.sum(vt_vor, axis=1) * gamma + (v_inf_x * foil.tx + v_inf_y * foil.ty)
     ue_mag = np.abs(ue)
     cp = 1.0 - (ue / v_inf) ** 2
+    if not (np.all(np.isfinite(ue)) and np.all(np.isfinite(cp))):
+        raise RuntimeError("Las velocidades tangenciales Ue o Cp contienen valores NaN/inf.")
 
     s_stag, x_stag, y_stag = _locate_stagnation(foil, ue)
 
@@ -234,4 +246,5 @@ def solve_potential_flow(
         _ty=foil.ty.copy(),
         _nx=foil.nx.copy(),
         _ny=foil.ny.copy(),
+        cond_number=cond_number,
     )

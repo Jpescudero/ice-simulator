@@ -57,9 +57,20 @@ def _ensure_clockwise(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndar
     return x.copy(), y.copy()
 
 
+def _find_le_index(x: np.ndarray, y: np.ndarray, chord: float) -> int:
+    """Devuelve el índice de borde de ataque (x mínima; en empate simétrico, el más cercano a y = 0)."""
+    x_min = float(np.min(x))
+    tol = 1e-12 * max(float(chord), 1e-12)
+    candidates = np.where(x <= x_min + tol)[0]
+    if candidates.size == 1:
+        return int(candidates[0])
+    best_local = int(np.argmin(np.abs(y[candidates])))
+    return int(candidates[best_local])
+
+
 def _estimate_le_radius(x: np.ndarray, y: np.ndarray, chord: float) -> float:
     """Estima el radio de curvatura en el borde de ataque ajustando una parábola `x(y)`."""
-    i_le = int(np.argmin(x))
+    i_le = _find_le_index(x, y, chord)
     half_win = 3
     idx = np.arange(max(0, i_le - half_win), min(x.size, i_le + half_win + 1))
     # Filtrar posibles duplicados si el perfil está casi cerrado en el extremo
@@ -113,7 +124,7 @@ def build_airfoil_geometry(
     nx = -ty
     ny = tx
 
-    i_le = int(np.argmin(xcw))
+    i_le = _find_le_index(xcw, ycw, chord)
     s_le = float(s[i_le])
     r_le = float(r_le_override) if r_le_override is not None else _estimate_le_radius(xcw, ycw, chord)
 
