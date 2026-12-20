@@ -183,3 +183,22 @@ def test_selig_parser_roundtrip(tmp_path):
 
     parsed_txt = parse_selig_text("\n".join(lines), chord=CHORD)
     assert parsed_txt.n_nodes == loaded.n_nodes
+
+
+def test_drag_ratio_newton_cap():
+    """El factor C_D * Re_d / 24 usa Schiller-Naumann hasta Re_d = 1000 y Newton (C_D = 0.44) por encima."""
+    from icing.droplets import _stokes_drag_ratio
+
+    assert _stokes_drag_ratio(0.0) == pytest.approx(1.0)
+    assert _stokes_drag_ratio(1000.0) == pytest.approx(1.0 + 0.15 * (1000.0 ** 0.687))
+    assert _stokes_drag_ratio(1500.0) == pytest.approx(0.44 * 1500.0 / 24.0)
+
+    re_vec = np.array([0.0, 100.0, 1000.0, 2000.0])
+    out = _stokes_drag_ratio(re_vec)
+    expected = np.array([
+        1.0,
+        1.0 + 0.15 * (100.0 ** 0.687),
+        1.0 + 0.15 * (1000.0 ** 0.687),
+        0.44 * 2000.0 / 24.0,
+    ])
+    np.testing.assert_allclose(out, expected, rtol=1e-12)

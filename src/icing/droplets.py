@@ -1,7 +1,9 @@
 """Integración 2D de trayectorias de gotas, impingement limits y eficiencia de captación beta(s).
 
-Ecuación de movimiento con arrastre esférico de Schiller–Naumann:
-    dV_d/dt = (18 * mu_a / (rho_w * d^2)) * (1 + 0.15 * Re_d^0.687) * (V_a - V_d)
+Ecuación de movimiento con arrastre esférico de Schiller–Naumann (con régimen de Newton para Re_d > 1000):
+    dV_d/dt = (18 * mu_a / (rho_w * d^2)) * (C_D * Re_d / 24) * (V_a - V_d)
+    donde C_D * Re_d / 24 = 1 + 0.15 * Re_d^0.687  (Re_d <= 1000)
+                          = 0.44 * Re_d / 24      (Re_d > 1000)
 """
 
 from __future__ import annotations
@@ -39,6 +41,21 @@ class DropletResult:
     limit_lower_traj: tuple[np.ndarray, np.ndarray] | None
     hit_s_rel: np.ndarray            # Puntos de impacto (s - s_stag) del haz fino [m]
     hit_y0: np.ndarray               # Posiciones y0 iniciales correspondientes [m]
+
+
+def _stokes_drag_ratio(re_d: np.ndarray | float) -> np.ndarray | float:
+    """Calcula el factor ``C_D * Re_d / 24`` (Schiller–Naumann hasta Re_d = 1000, Newton por encima)."""
+    if np.isscalar(re_d):
+        re_val = float(re_d)
+        if re_val > 1000.0:
+            return (0.44 / 24.0) * re_val
+        return 1.0 + 0.15 * (re_val ** 0.687)
+    re_arr = np.asarray(re_d, dtype=float)
+    return np.where(
+        re_arr <= 1000.0,
+        1.0 + 0.15 * np.power(re_arr, 0.687),
+        (0.44 / 24.0) * re_arr,
+    )
 
 
 def langmuir_blodgett_beta0(mvd_um: float, v_inf: float, r_le: float, air: AirProperties) -> float:
@@ -145,7 +162,7 @@ def _integrate_batch(
 
     # Paso seguro para estabilidad RK4 (tener en cuenta gotas pequeñas y zonas de alto gradiente)
     re_est = re_coef * (0.25 * v_inf)
-    dt_stab = 0.35 * tau_d / (1.0 + 0.15 * (re_est ** 0.687))
+    dt_stab = 0.35 * tau_d / float(_stokes_drag_ratio(re_est))
     dt_conv_far = 0.06 * c / v_inf
     dt_conv_near = 0.012 * c / v_inf
     dt_min_est = min(dt_conv_near, dt_stab, 0.45 * tau_d)
@@ -178,7 +195,7 @@ def _integrate_batch(
         ry = va - vya
         rel = np.hypot(rx, ry)
         re_d = re_coef * rel
-        factor = stokes_coef * (1.0 + 0.15 * np.power(re_d, 0.687))
+        factor = stokes_coef * _stokes_drag_ratio(re_d)
         return factor * rx, factor * ry
 
     for _ in range(max_steps):
