@@ -33,8 +33,12 @@ ice-simulator/
 │   ├── test_icing.py                # Tests físicos unitarios v1 (pytest)
 │   ├── test_multistep.py            # Tests de estrés, simetría y geometría v2 (pytest)
 │   └── test_web_contract.py         # Verificación de integridad de validation_cases.json
+├── data/
+│   └── validation/
+│       ├── README.md                # Fuentes NASA/ARC, extracción y notas
+│       └── nasa_benchmarks.json     # 4 benchmarks experimentales verificados
 └── notebooks/
-    └── 01_icing_lab.ipynb           # Laboratorio didáctico e interactivo (Secciones 1–6)
+    └── 01_icing_lab.ipynb           # Laboratorio didáctico, validación e hipótesis (Secciones 1–8)
 ```
 
 ## Hipótesis y límites de validez del modelo
@@ -83,4 +87,4 @@ Incluye:
 jupyter notebook notebooks/01_icing_lab.ipynb
 ```
 
-(O `jupyter lab notebooks/01_icing_lab.ipynb` para usar `ipywidgets` en la sección 5 y el análisis multi-paso en la sección 6.)
+(O `jupyter lab notebooks/01_icing_lab.ipynb` para usar `ipywidgets` en la sección 5, el análisis multi-paso en la sección 6, la validación experimental NASA en la sección 7 y las hipótesis/limitaciones en la sección 8.)
