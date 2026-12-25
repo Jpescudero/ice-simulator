@@ -1,6 +1,6 @@
 # Datos experimentales de validación (NASA / ARC)
 
-Este directorio reúne datos experimentales públicos utilizados en la **Sección 7** del notebook [`notebooks/01_icing_lab.ipynb`](../../notebooks/01_icing_lab.ipynb) para validar los cuatro bloques del simulador `ice-simulator` sin inventar ni aproximar valores a mano.
+Este directorio reúne datos experimentales públicos utilizados en la **Sección 6** del notebook [`notebooks/01_icing_lab.ipynb`](../../notebooks/01_icing_lab.ipynb) para validar los cuatro bloques del simulador `ice-simulator` sin inventar ni aproximar valores a mano.
 
 ## Fuentes incluidas en `nasa_benchmarks.json`
 

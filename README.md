@@ -38,7 +38,7 @@ ice-simulator/
 │       ├── README.md                # Fuentes NASA/ARC, extracción y notas
 │       └── nasa_benchmarks.json     # 4 benchmarks experimentales verificados
 └── notebooks/
-    └── 01_icing_lab.ipynb           # Laboratorio didáctico, validación e hipótesis (Secciones 1–8)
+    └── 01_icing_lab.ipynb           # Laboratorio didáctico (EN), validación e hipótesis (Secciones 1–7)
 ```
 
 ## Hipótesis y límites de validez del modelo
@@ -81,10 +81,10 @@ Incluye:
 - `tests/test_multistep.py`: *loop clipping* sintético, compatibilidad exacta de `n_steps = 1`, robustez y simetría multi-paso.
 - `tests/test_web_contract.py`: existencia, esquema y coincidencia numérica de `web_contract/validation_cases.json` frente a una ejecución en fresco del motor.
 
-## Uso del notebook interactivo
+## Uso del notebook
 
 ```bash
 jupyter notebook notebooks/01_icing_lab.ipynb
 ```
 
-(O `jupyter lab notebooks/01_icing_lab.ipynb` para usar `ipywidgets` en la sección 5, el análisis multi-paso en la sección 6, la validación experimental NASA en la sección 7 y las hipótesis/limitaciones en la sección 8.)
+(O `jupyter lab notebooks/01_icing_lab.ipynb`. El notebook está en inglés, sin controles interactivos: cubre la teoría paso a paso en las secciones 1–4, multi-paso en la 5, validación experimental NASA en la 6 e hipótesis/limitaciones en la 7.)
