@@ -34,6 +34,7 @@ DEFAULT_SOLVER_PARAMS: dict[str, Any] = {
     "le_cluster_factor": 0.22,
     "te_cluster_factor": 0.65,
     "max_neighbor_ratio": 1.25,
+    "rime_density_model": "macklin",
 }
 
 GOLDEN_CASES: list[dict[str, Any]] = [
@@ -260,6 +261,7 @@ def run_case(spec: dict[str, Any]) -> dict[str, Any]:
         "le_cluster_factor": float(DEFAULT_SOLVER_PARAMS["le_cluster_factor"]),
         "te_cluster_factor": float(DEFAULT_SOLVER_PARAMS["te_cluster_factor"]),
         "max_neighbor_ratio": float(DEFAULT_SOLVER_PARAMS["max_neighbor_ratio"]),
+        "rime_density_model": str(DEFAULT_SOLVER_PARAMS["rime_density_model"]),
     }
 
     foil = naca4(inputs["airfoil"], n_panels=inputs["n_panels"], chord=inputs["chord_m"])
@@ -285,6 +287,7 @@ def run_case(spec: dict[str, Any]) -> dict[str, Any]:
         n_display_rays=inputs["n_display_rays"],
         n_beta_rays=inputs["n_beta_rays"],
         bisect_steps=inputs["bisect_steps"],
+        rime_density_model=inputs["rime_density_model"],
     )
 
     flow = ms.final_flow
@@ -355,7 +358,7 @@ def build_contract() -> dict[str, Any]:
     """Build the complete validation contract payload."""
     cases = [run_case(spec) for spec in GOLDEN_CASES]
     return {
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "source_repo": "ice-simulator",
         "significant_digits": SIG_DIGITS,
         "defaults": DEFAULT_SOLVER_PARAMS,

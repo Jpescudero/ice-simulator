@@ -58,7 +58,7 @@ def _load_contract() -> dict:
 
 def test_web_contract_schema_and_presets():
     data = _load_contract()
-    assert data["schema_version"] == "1.0.0"
+    assert data["schema_version"] == "1.1.0"
     assert len(data["cases"]) == 6
     assert {c["id"] for c in data["cases"]} == EXPECTED_CASE_IDS
 
@@ -119,6 +119,7 @@ def test_web_contract_matches_fresh_engine_run(case_id: str):
         n_display_rays=inp["n_display_rays"],
         n_beta_rays=inp["n_beta_rays"],
         bisect_steps=inp["bisect_steps"],
+        rime_density_model=inp["rime_density_model"],
     )
 
     flow = ms.final_flow

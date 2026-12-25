@@ -45,6 +45,7 @@ export interface IcingInputs {
   le_cluster_factor: number;  // default 0.22
   te_cluster_factor: number;  // default 0.65
   max_neighbor_ratio: number; // default 1.25
+  rime_density_model: "macklin" | "fixed"; // default "macklin"
 }
 
 export interface AirProperties {
@@ -112,7 +113,7 @@ export interface MultiStepLayers {
   `mu_a = MU_REF * (T_k / T_REF_K)**1.5 * ((T_REF_K + S_MU_K) / (T_k + S_MU_K))`
 - Sutherland conductivity: `K_REF = 0.0241`, `S_K_K = 194.0`
   `k_a = K_REF * (T_k / T_REF_K)**1.5 * ((T_REF_K + S_K_K) / (T_k + S_K_K))`
-- Water/ice: `RHO_WATER = 1000.0`, `RHO_ICE_RIME = 500.0`, `RHO_ICE_GLAZE = 917.0`, `CP_WATER = 4218.0`, `CP_ICE = 2050.0`, `L_FUSION = 3.334e5`, `L_VAP = 2.501e6`, `M_RATIO = 0.62198`, `LEWIS_FACTOR = (0.715 / 0.60)**(2/3)`
+- Water/ice: `RHO_WATER = 1000.0`, `RHO_ICE_RIME = 500.0` (used only by `"fixed"` mode), `RHO_ICE_RIME_MIN = 300.0` (floor for `"macklin"` mode), `RHO_ICE_GLAZE = 917.0`, `CP_WATER = 4218.0`, `CP_ICE = 2050.0`, `L_FUSION = 3.334e5`, `L_VAP = 2.501e6`, `M_RATIO = 0.62198`, `LEWIS_FACTOR = (0.715 / 0.60)**(2/3)`
 
 ### Correlations
 - **Tetens/Magnus vapor pressure [Pa]:**
@@ -137,7 +138,10 @@ export interface MultiStepLayers {
   `st = cf_half / (Pr_t + sqrt(cf_half) / st_k)`
   `h_c = max(st * rho_a * Ue * cp_a, h_lam)`
   (Smooth case `ks_m == 0`: `st = 0.0287 * max(Re_s, 1e3)^(-0.2) * Pr^(-0.4)`.)
-- **Ice density:** `rho_ice(n) = RHO_ICE_GLAZE - (RHO_ICE_GLAZE - RHO_ICE_RIME) * n`
+- **Ice density (`"macklin"` default vs `"fixed"`):**
+  - `"macklin"` (Macklin 1962, validated against NASA TM-105743 Fig. 8): if `oat_c >= -0.05`, `rho_rime = RHO_ICE_GLAZE`; else `r_um = 0.5 * max(mvd_um, 1e-3)`, `v_imp = 0.65 * v_inf`, `R = r_um * v_imp / (-oat_c)`, `rho_rime = clamp(110.0 * R^0.76, RHO_ICE_RIME_MIN, RHO_ICE_GLAZE)`.
+  - `"fixed"` (legacy v1/v2.0): `rho_rime = RHO_ICE_RIME` (`500.0`).
+  - Linear blend with freezing fraction `n`: `rho_ice(n) = RHO_ICE_GLAZE - (RHO_ICE_GLAZE - rho_rime) * n`.
 - **Recovery temperatures:** `T_rec_lam = OAT + sqrt(Pr) * V^2 / (2 * cp_a)`, `T_rec_turb = OAT + Pr^(1/3) * V^2 / (2 * cp_a)`.
 - **Regime classification:** `"Sin congelación"` if `T_rec_lam >= 0` or `max(thickness_m) < 1e-5`; `"Rime"` if `n_stag >= 0.90`; `"Glaze"` if `n_stag <= 0.45`; else `"Mixto"`.
 

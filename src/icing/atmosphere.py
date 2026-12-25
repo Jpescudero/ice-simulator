@@ -30,9 +30,10 @@ K_REF = 0.0241         # [W/(m·K)] a 273.15 K
 S_K_K = 194.0          # Constante de Sutherland para k [K]
 
 # Constantes de agua líquida, vapor y hielo (aprox. 0 °C)
-RHO_WATER = 1000.0     # Densidad del agua líquida [kg/m^3]
-RHO_ICE_RIME = 500.0   # Densidad orientativa de hielo rime poroso [kg/m^3]
-RHO_ICE_GLAZE = 917.0  # Densidad del hielo glaze compacto [kg/m^3]
+RHO_WATER = 1000.0        # Densidad del agua líquida [kg/m^3]
+RHO_ICE_RIME = 500.0      # Densidad fija orientativa de hielo rime poroso (modelo 'fixed') [kg/m^3]
+RHO_ICE_RIME_MIN = 300.0  # Cota inferior física para rime esponjoso (modelo 'macklin') [kg/m^3]
+RHO_ICE_GLAZE = 917.0     # Densidad del hielo glaze compacto [kg/m^3]
 CP_WATER = 4218.0      # Calor específico del agua líquida cerca de 0 °C [J/(kg·K)]
 CP_ICE = 2050.0        # Calor específico del hielo cerca de 0 °C [J/(kg·K)]
 L_FUSION = 3.334e5     # Calor latente de fusión del agua [J/kg]
@@ -105,3 +106,27 @@ def saturation_vapor_pressure(temp_c: float) -> float:
     """Presión de vapor de saturación sobre agua líquida mediante Tetens/Magnus [Pa]."""
     t = float(temp_c)
     return 610.94 * math.exp((17.625 * t) / (t + 243.04))
+
+
+def macklin_rime_density(
+    mvd_um: float,
+    v_inf: float,
+    t_surface_c: float,
+    impact_speed_factor: float = 0.65,
+) -> float:
+    """Densidad empírica de hielo *rime* según Macklin (1962) [kg/m³].
+
+    ``rho_rime = clamp(110 * (-r_um * v_imp / t_surface_c)^0.76, RHO_ICE_RIME_MIN, RHO_ICE_GLAZE)``
+    donde ``r_um = MVD / 2`` [µm], ``v_imp = impact_speed_factor * v_inf`` [m/s]
+    y ``t_surface_c < 0`` [°C].
+    """
+    t_c = float(t_surface_c)
+    if t_c >= -0.05:
+        return RHO_ICE_GLAZE
+    r_um = 0.5 * max(float(mvd_um), 1e-3)
+    v_imp = max(float(impact_speed_factor) * float(v_inf), 0.0)
+    macklin_r = (r_um * v_imp) / (-t_c)
+    if macklin_r <= 0.0:
+        return RHO_ICE_RIME_MIN
+    rho = 110.0 * (macklin_r ** 0.76)
+    return float(min(max(rho, RHO_ICE_RIME_MIN), RHO_ICE_GLAZE))

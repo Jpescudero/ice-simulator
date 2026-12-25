@@ -6,7 +6,8 @@ Simulador didáctico 2D de engelamiento y acreción de hielo sobre perfiles aero
 
 - **Motor multi-paso acoplado (`run_multistep_icing`):** bucle `Laplace (Hess–Smith) → gotas (RK4 + bisección) → Messinger 1D → higiene geométrica` para `n_steps >= 1` (`n_steps = 1` es 100 % compatible con el solver v1).
 - **Higiene geométrica determinista (`geometry_cleanup.py`):** extrusión por bisectriz, suavizado Laplaciano selectivo (Jacobi síncrono), recorte de auto-intersecciones (*loop clipping* `O(N²)`) y re-panelizado adaptativo por longitud de arco con control de razón entre paneles vecinos.
-- **Contrato de validación para port a TypeScript (`web_contract/`):** 6 casos dorados (*golden tests*), presets recomendados y especificación exacta de portado.
+- **Densidad *rime* de Macklin (`v2.1`):** `rime_density_model="macklin"` por defecto (`macklin_rime_density` en `atmosphere.py`, validada frente a NASA TM-105743 Fig. 8); el modo legado `"fixed"` (`500 kg/m³`) sigue disponible para comparativa.
+- **Contrato de validación para port a TypeScript (`web_contract/`):** 6 casos dorados (*golden tests*, `schema_version = 1.1.0`), presets recomendados y especificación exacta de portado.
 
 ## Estructura del proyecto
 
@@ -87,4 +88,4 @@ Incluye:
 jupyter notebook notebooks/01_icing_lab.ipynb
 ```
 
-(O `jupyter lab notebooks/01_icing_lab.ipynb`. El notebook está en inglés, sin controles interactivos: cubre la teoría paso a paso en las secciones 1–4, multi-paso en la 5, validación experimental NASA en la 6 e hipótesis/limitaciones en la 7.)
+(O `jupyter lab notebooks/01_icing_lab.ipynb`. El notebook está en inglés, sin controles interactivos: cubre la teoría paso a paso en las secciones 1–4, multi-paso en la 5, validación experimental NASA en la 6 y la mejora de densidad de Macklin junto con las limitaciones restantes en la 7.)

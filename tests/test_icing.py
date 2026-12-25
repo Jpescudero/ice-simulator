@@ -202,3 +202,37 @@ def test_drag_ratio_newton_cap():
         0.44 * 2000.0 / 24.0,
     ])
     np.testing.assert_allclose(out, expected, rtol=1e-12)
+
+
+def test_macklin_rime_density_model():
+    """Macklin (1962) produce rime poroso a baja velocidad/frío extremo y compacto cerca de 0 °C o alta velocidad."""
+    from icing import macklin_rime_density
+    from icing.atmosphere import RHO_ICE_GLAZE, RHO_ICE_RIME, RHO_ICE_RIME_MIN
+
+    # Baja velocidad, gota pequeña, muy frío => rime esponjoso (< 500 kg/m³)
+    rho_fluffy = macklin_rime_density(mvd_um=12.0, v_inf=35.0, t_surface_c=-30.0)
+    assert RHO_ICE_RIME_MIN <= rho_fluffy < RHO_ICE_RIME
+
+    # Condición Shin & Bond g_m15F (MVD=20 µm, V=67.056 m/s, T=-28.35 °C) => ~878 kg/m³
+    rho_sb = macklin_rime_density(mvd_um=20.0, v_inf=67.056, t_surface_c=-28.35)
+    assert 850.0 < rho_sb < 900.0
+
+    # Alta velocidad o cerca de 0 °C => saturado en hielo compacto (917 kg/m³)
+    assert macklin_rime_density(mvd_um=25.0, v_inf=80.0, t_surface_c=-25.0) == pytest.approx(RHO_ICE_GLAZE)
+    assert macklin_rime_density(mvd_um=20.0, v_inf=40.0, t_surface_c=0.0) == pytest.approx(RHO_ICE_GLAZE)
+
+    # Modo 'macklin' es el valor por defecto y 'fixed' conserva exactamente RHO_ICE_RIME = 500 kg/m³
+    _, _, _, _, mess_mack = _run_case(alpha_deg=0.0, oat_c=-25.0)
+    foil = naca4("0012", n_panels=100, chord=CHORD)
+    air = get_air_properties(altitude_m=0.0, oat_c=-25.0)
+    flow = solve_potential_flow(foil, alpha_deg=0.0, v_inf=V_INF)
+    drops = compute_droplet_impingement(flow, air, mvd_um=MVD, lwc_g_m3=LWC)
+    mess_fix = solve_messinger(flow, drops, air, exposure_s=EXPOSURE_S, ks_m=KS_ROUGH, rime_density_model="fixed")
+
+    assert mess_mack.rime_density_model == "macklin"
+    assert mess_fix.rime_density_model == "fixed"
+    assert float(np.max(mess_mack.rho_ice)) > float(np.max(mess_fix.rho_ice))
+    assert float(np.max(mess_mack.thickness_m)) < float(np.max(mess_fix.thickness_m))
+
+    with pytest.raises(ValueError, match="rime_density_model"):
+        solve_messinger(flow, drops, air, rime_density_model="invalid")

@@ -89,6 +89,7 @@ class MultiStepResult:
     total_timing: StepTiming
     total_frozen_mass_kg_m: float
     max_cond_number: float
+    rime_density_model: str = "macklin"
 
     @property
     def final_foil(self) -> AirfoilGeometry:
@@ -132,6 +133,7 @@ def run_multistep_icing(
     n_beta_rays: int = 45,
     bisect_steps: int = 8,
     max_cond_number: float = 1.0e8,
+    rime_density_model: str = "macklin",
 ) -> MultiStepResult:
     """Ejecuta el bucle multi-paso acoplado Laplace -> gotas -> Messinger -> higiene geométrica."""
     if not isinstance(n_steps, (int, np.integer)) or isinstance(n_steps, bool) or int(n_steps) < 1:
@@ -205,6 +207,7 @@ def run_multistep_icing(
             exposure_s=dt_s,
             ks_m=ks_m,
             smooth_passes=smooth_passes,
+            rime_density_model=rime_density_model,
         )
         t_mess = time.perf_counter() - t0
 
@@ -310,4 +313,5 @@ def run_multistep_icing(
         total_timing=total_timing,
         total_frozen_mass_kg_m=tot_mass,
         max_cond_number=max(cond_hist) if cond_hist else math.nan,
+        rime_density_model=rime_density_model,
     )

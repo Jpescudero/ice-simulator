@@ -27,6 +27,7 @@ from .atmosphere import (
     M_RATIO,
     RHO_ICE_GLAZE,
     RHO_ICE_RIME,
+    macklin_rime_density,
     saturation_vapor_pressure,
 )
 from .droplets import DropletResult
@@ -83,6 +84,7 @@ class MessingerResult:
     x_ice: np.ndarray           # Contorno extruido x [m], longitud N = M + 1
     y_ice: np.ndarray           # Contorno extruido y [m], longitud N = M + 1
     node_thickness_m: np.ndarray  # Espesor suavizado en nodos [m], longitud N = M + 1
+    rime_density_model: str = "macklin"  # Modelo de densidad rime: 'macklin' | 'fixed'
 
 
 def _heat_terms_at_ts(
@@ -205,6 +207,8 @@ def _march_branch_messinger(
     exposure_s: float,
     t_rec_lam_c: float,
     t_rec_turb_c: float,
+    mvd_um: float = 25.0,
+    rime_density_model: str = "macklin",
 ) -> dict[str, np.ndarray]:
     """Ejecuta el balance 1D encadenado de Messinger a lo largo de una rama."""
     n = ds.size
@@ -212,7 +216,14 @@ def _march_branch_messinger(
     m_in = np.zeros(n, dtype=float)
     m_rb = np.zeros(n, dtype=float)
     n_freeze = np.zeros(n, dtype=float)
-    rho_ice = np.full(n, RHO_ICE_RIME, dtype=float)
+    t_inf_c = air.oat_c
+    if rime_density_model == "macklin":
+        rho_rime_val = macklin_rime_density(mvd_um=mvd_um, v_inf=v_inf, t_surface_c=t_inf_c)
+    elif rime_density_model == "fixed":
+        rho_rime_val = RHO_ICE_RIME
+    else:
+        raise ValueError(f"rime_density_model inválido: {rime_density_model!r}. Usa 'macklin' o 'fixed'.")
+    rho_ice = np.full(n, rho_rime_val, dtype=float)
     thick = np.zeros(n, dtype=float)
     q_conv_arr = np.zeros(n, dtype=float)
     q_evap_arr = np.zeros(n, dtype=float)
@@ -220,7 +231,6 @@ def _march_branch_messinger(
     q_kin_arr = np.zeros(n, dtype=float)
     q_ips_kw = np.zeros(n, dtype=float)
 
-    t_inf_c = air.oat_c
     m_rb_prev = 0.0
     ds_prev = 0.0
 
@@ -242,12 +252,12 @@ def _march_branch_messinger(
             q_net = qc + qe + qs - qk
             n_i = min(max(q_net / (m_in_i * L_FUSION), 0.0), 1.0)
             m_rb_i = (1.0 - n_i) * m_in_i
-            rho_i = RHO_ICE_GLAZE - (RHO_ICE_GLAZE - RHO_ICE_RIME) * n_i
+            rho_i = RHO_ICE_GLAZE - (RHO_ICE_GLAZE - rho_rime_val) * n_i
             e_i = (n_i * m_in_i * exposure_s) / rho_i
         else:
             n_i = 0.0
             m_rb_i = 0.0
-            rho_i = RHO_ICE_RIME
+            rho_i = rho_rime_val
             e_i = 0.0
 
         n_freeze[i] = n_i
@@ -357,12 +367,15 @@ def solve_messinger(
     exposure_s: float = 360.0,
     ks_m: float = 0.5e-3,
     smooth_passes: int = 2,
+    rime_density_model: str = "macklin",
 ) -> MessingerResult:
     """Resuelve convección rugosa, balance 1D de Messinger, IPS y extrusión geométrica."""
     if exposure_s < 0.0:
         raise ValueError("El tiempo de exposición debe ser no negativo.")
     if ks_m < 0.0:
         raise ValueError("La rugosidad k_s debe ser no negativa.")
+    if rime_density_model not in ("macklin", "fixed"):
+        raise ValueError(f"rime_density_model inválido: {rime_density_model!r}. Usa 'macklin' o 'fixed'.")
 
     foil = flow.airfoil
     c = foil.chord
@@ -402,11 +415,13 @@ def solve_messinger(
 
     m_up = _march_branch_messinger(
         foil.ds[up_idx], droplets.beta[up_idx], h_up, t_up,
-        lwc_kg_m3, v_inf, air, exposure_s, t_rec_lam_c, t_rec_turb_c
+        lwc_kg_m3, v_inf, air, exposure_s, t_rec_lam_c, t_rec_turb_c,
+        mvd_um=droplets.mvd_um, rime_density_model=rime_density_model,
     )
     m_lo = _march_branch_messinger(
         foil.ds[lo_idx], droplets.beta[lo_idx], h_lo, t_lo,
-        lwc_kg_m3, v_inf, air, exposure_s, t_rec_lam_c, t_rec_turb_c
+        lwc_kg_m3, v_inf, air, exposure_s, t_rec_lam_c, t_rec_turb_c,
+        mvd_um=droplets.mvd_um, rime_density_model=rime_density_model,
     )
 
     # Reensamblar en el orden geométrico original del perfil (intradós TE -> LE -> extradós TE)
@@ -494,4 +509,5 @@ def solve_messinger(
         x_ice=x_ice,
         y_ice=y_ice,
         node_thickness_m=node_thick,
+        rime_density_model=rime_density_model,
     )

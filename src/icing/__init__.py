@@ -1,7 +1,13 @@
 """Simulador didáctico 2D de engelamiento (single-step y multi-paso `LEWICE ligero` v2)."""
 
 from .airfoil import AirfoilGeometry, build_airfoil_geometry, load_selig_dat, naca4, parse_selig_text
-from .atmosphere import AirProperties, get_air_properties, isa_pressure_and_temp, saturation_vapor_pressure
+from .atmosphere import (
+    AirProperties,
+    get_air_properties,
+    isa_pressure_and_temp,
+    macklin_rime_density,
+    saturation_vapor_pressure,
+)
 from .droplets import DropletResult, compute_droplet_impingement, langmuir_blodgett_beta0
 from .geometry_cleanup import (
     CleanupResult,
@@ -39,6 +45,7 @@ __all__ = [
     "isa_pressure_and_temp",
     "langmuir_blodgett_beta0",
     "load_selig_dat",
+    "macklin_rime_density",
     "naca4",
     "parse_selig_text",
     "repanel_by_arclength",
